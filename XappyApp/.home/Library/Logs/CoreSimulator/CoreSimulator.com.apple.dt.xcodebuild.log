@@ -1,0 +1,19 @@
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: Unable to deliver request ({
+	    "developer_dir" = "/Applications/Xcode-beta.app/Contents/Developer";
+	    request = "set_developer_dir";
+	}) because we are not connected to CoreSimulatorService.
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: Error Domain=com.apple.CoreSimulator.SimError Code=402 "Unable to determine supported architectures for device type (/Library/Developer/CoreSimulator/Profiles/DeviceTypes/Apple Vision Pro (at 2732x2048).simdevicetype/Contents/Resources/profile.plist)" UserInfo={NSLocalizedDescription=Unable to determine supported architectures for device type (/Library/Developer/CoreSimulator/Profiles/DeviceTypes/Apple Vision Pro (at 2732x2048).simdevicetype/Contents/Resources/profile.plist)}
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: Error Domain=com.apple.CoreSimulator.SimError Code=402 "Unable to determine supported architectures for device type (/Library/Developer/CoreSimulator/Profiles/DeviceTypes/Apple Vision Pro.simdevicetype/Contents/Resources/profile.plist)" UserInfo={NSLocalizedDescription=Unable to determine supported architectures for device type (/Library/Developer/CoreSimulator/Profiles/DeviceTypes/Apple Vision Pro.simdevicetype/Contents/Resources/profile.plist)}
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Warning>: Unable to discover any Simulator runtimes. Developer Directory is /Applications/Xcode-beta.app/Contents/Developer.
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: Could not kickstart simdiskimaged; SimDiskImageManager services will not be available: Error Domain=NSPOSIXErrorDomain Code=53 "Software caused connection abort" UserInfo={NSLocalizedDescription=Error returned in reply from CoreSimulatorService: Connection invalid}
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: Could not get list of trusted mount directories: Error Domain=com.apple.CoreSimulator.SimError Code=410 "The service used to manage runtime disk images (simdiskimaged) crashed or is not responding" UserInfo={NSLocalizedDescription=The service used to manage runtime disk images (simdiskimaged) crashed or is not responding}
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: simdiskimaged returned error (invalid), marking disconnected.
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: Unable to deliver request ({
+	    request = "notification_subscription";
+	    "set_path" = "/Users/pawansingh/Library/Developer/CoreSimulator/Devices";
+	}) because we are not connected to CoreSimulatorService.
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: simdiskimaged returned error (invalid), marking disconnected.
+Jan  3 00:13:47 pawans-MacBook-Pro-2 com.apple.dt.xcodebuild[84247] <Error>: Unable to deliver request ({
+	    request = "notification_subscription";
+	    "set_path" = "/Users/pawansingh/Library/Developer/CoreSimulator/Devices";
+	}) because we are not connected to CoreSimulatorService.
