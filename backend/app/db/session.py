@@ -1,5 +1,5 @@
 """
-XAPPY AI Database Session Management
+Magari AiGENT Database Session Management
 
 Async SQLAlchemy engine and session configuration.
 """

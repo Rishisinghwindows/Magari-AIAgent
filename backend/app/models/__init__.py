@@ -1,41 +1,23 @@
 """
-XAPPY AI Database Models
-
-All SQLAlchemy ORM models for the Oil & Gas compliance platform.
+Magari AiGENT Database Models
 """
 
 from .user import User, UserRole, UserStatus
-from .site import Site, SiteType, Area, HazardClassification
-from .report import Report, ReportType, ReportStatus
-from .near_miss import NearMissDetails, NearMissCategory
-from .incident import IncidentDetails, IncidentType, SeverityLevel
-from .shift_handover import ShiftHandoverDetails
-from .toolbox_talk import ToolboxTalkDetails
-from .ptw_evidence import PTWEvidenceDetails, PTWType
-from .loto_evidence import LOTOEvidenceDetails
-from .spill_report import SpillReportDetails, SpillType
-from .inspection import InspectionDetails, InspectionType
-from .media_attachment import MediaAttachment, MediaType
-from .audit_trail import AuditTrail, AuditAction
-from .conversation import Conversation, Message, ConversationStatus, MessageType, MessageDirection
+from .knowledge_document import KnowledgeDocument, KnowledgeBrain, DocumentSensitivity, DocumentStatus
+from .document_chunk import DocumentChunk
+from .query_log import QueryLog
+from .conversation import Conversation, Message, ConversationStatus, ConversationContext, MessageType, MessageDirection
+from .api_source import ApiSource, HttpMethod
 
 __all__ = [
-    # User & Site
+    # User
     "User", "UserRole", "UserStatus",
-    "Site", "SiteType", "Area", "HazardClassification",
-    # Reports
-    "Report", "ReportType", "ReportStatus",
-    "NearMissDetails", "NearMissCategory",
-    "IncidentDetails", "IncidentType", "SeverityLevel",
-    "ShiftHandoverDetails",
-    "ToolboxTalkDetails",
-    "PTWEvidenceDetails", "PTWType",
-    "LOTOEvidenceDetails",
-    "SpillReportDetails", "SpillType",
-    "InspectionDetails", "InspectionType",
-    # Media & Audit
-    "MediaAttachment", "MediaType",
-    "AuditTrail", "AuditAction",
+    # Knowledge
+    "KnowledgeDocument", "KnowledgeBrain", "DocumentSensitivity", "DocumentStatus",
+    "DocumentChunk",
+    "QueryLog",
     # Conversation
-    "Conversation", "Message", "ConversationStatus", "MessageType", "MessageDirection",
+    "Conversation", "Message", "ConversationStatus", "ConversationContext", "MessageType", "MessageDirection",
+    # API Sources
+    "ApiSource", "HttpMethod",
 ]

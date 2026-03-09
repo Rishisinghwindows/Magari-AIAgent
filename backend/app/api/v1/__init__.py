@@ -1,1 +1,1 @@
-"""XAPPY AI API v1"""
+"""Magari AiGENT API v1"""

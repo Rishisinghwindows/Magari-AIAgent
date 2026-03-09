@@ -1,60 +1,25 @@
-// Chat types for report submission flow
+// Magari AiGENT Chat Types
 
-export interface FieldDefinition {
-  name: string;
-  label: string;
-  fieldType: "text" | "datetime" | "date" | "enum" | "number";
-  options?: string[];
-  value: string | number | null;
-  isValid: boolean;
-}
-
-export interface DraftState {
-  reportType: string;
-  reportTypeLabel: string;
-  stage: "collecting" | "confirming";
-  fields: FieldDefinition[];
-  filledCount: number;
-  totalRequired: number;
-  progressPercent: number;
-  nextField?: string;
-  isComplete: boolean;
-}
-
-export interface QuickAction {
-  actionType: "field_option" | "confirm" | "cancel";
-  label: string;
-  value: string;
-  fieldName?: string;
-}
-
-export interface SubmissionResult {
-  referenceNumber: string;
-  reportType: string;
-  submittedAt: string;
-}
+import { Citation } from './index';
 
 export interface ChatMessage {
   id: string;
-  role: "user" | "assistant";
+  role: 'user' | 'assistant';
   content: string;
   createdAt: string;
-  draftState?: DraftState;
-  quickActions?: QuickAction[];
-  submissionResult?: SubmissionResult;
-  showDraftCard?: boolean;
+  citations?: Citation[];
+  brainUsed?: string;
+  confidence?: number;
+  processingTimeMs?: number;
 }
 
 export interface ChatResponse {
-  id: string;
   content: string;
-  role: string;
-  createdAt?: string;
-  conversationId?: string;
-  processingTime?: number;
-  modelUsed?: string;
-  draftState?: DraftState;
-  quickActions?: QuickAction[];
-  submissionResult?: SubmissionResult;
-  showDraftCard?: boolean;
+  conversation_id: string;
+  message_id: string;
+  citations: Citation[];
+  brain_used?: string;
+  confidence?: number;
+  processing_time_ms?: number;
+  model_used: string;
 }

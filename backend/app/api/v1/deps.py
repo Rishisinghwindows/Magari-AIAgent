@@ -1,10 +1,10 @@
 """
-XAPPY AI API Dependencies
+Magari AiGENT API Dependencies
 
-Dependency injection for authentication, database, etc.
+Dependency injection for authentication, roles, and brain access.
 """
 
-from typing import Optional, List
+from typing import List
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -23,12 +23,9 @@ async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    """
-    Get current authenticated user from JWT token.
-    """
+    """Get current authenticated user from JWT token."""
     token = credentials.credentials
 
-    # Verify token
     payload = verify_token(token, token_type="access")
     if not payload:
         raise HTTPException(
@@ -44,7 +41,6 @@ async def get_current_user(
             detail="Invalid token payload",
         )
 
-    # Get user from database
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
 
@@ -60,9 +56,7 @@ async def get_current_user(
 async def get_current_active_user(
     current_user: User = Depends(get_current_user),
 ) -> User:
-    """
-    Get current user and verify they are active.
-    """
+    """Get current user and verify they are active."""
     if current_user.status != UserStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -72,17 +66,7 @@ async def get_current_active_user(
 
 
 def require_role(allowed_roles: List[UserRole]):
-    """
-    Dependency factory to require specific roles.
-
-    Usage:
-        @router.get("/admin-only")
-        async def admin_endpoint(
-            user: User = Depends(require_role([UserRole.ADMIN]))
-        ):
-            ...
-    """
-
+    """Dependency factory to require specific roles."""
     async def role_checker(
         current_user: User = Depends(get_current_active_user),
     ) -> User:
@@ -92,27 +76,50 @@ def require_role(allowed_roles: List[UserRole]):
                 detail=f"Access denied. Required roles: {[r.value for r in allowed_roles]}",
             )
         return current_user
-
     return role_checker
 
 
+def require_brain_access(brain: str):
+    """Dependency factory to require access to a specific brain."""
+    async def brain_checker(
+        current_user: User = Depends(get_current_active_user),
+    ) -> User:
+        if not current_user.has_brain_access(brain):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Access denied to brain: {brain}",
+            )
+        return current_user
+    return brain_checker
+
+
 # Pre-configured role dependencies
-require_supervisor = require_role([
-    UserRole.SUPERVISOR,
-    UserRole.SITE_MANAGER,
-    UserRole.HSE_MANAGER,
-    UserRole.HSE_OFFICER,
-    UserRole.COMPLIANCE_OFFICER,
-    UserRole.OPERATIONS_DIRECTOR,
+require_sales = require_role([
+    UserRole.SALES,
+    UserRole.DESIGN,
+    UserRole.OPERATIONS,
+    UserRole.LEADERSHIP,
     UserRole.ADMIN,
     UserRole.SUPER_ADMIN,
 ])
 
-require_hse = require_role([
-    UserRole.HSE_MANAGER,
-    UserRole.HSE_OFFICER,
-    UserRole.COMPLIANCE_OFFICER,
-    UserRole.OPERATIONS_DIRECTOR,
+require_design = require_role([
+    UserRole.DESIGN,
+    UserRole.OPERATIONS,
+    UserRole.LEADERSHIP,
+    UserRole.ADMIN,
+    UserRole.SUPER_ADMIN,
+])
+
+require_operations = require_role([
+    UserRole.OPERATIONS,
+    UserRole.LEADERSHIP,
+    UserRole.ADMIN,
+    UserRole.SUPER_ADMIN,
+])
+
+require_leadership = require_role([
+    UserRole.LEADERSHIP,
     UserRole.ADMIN,
     UserRole.SUPER_ADMIN,
 ])

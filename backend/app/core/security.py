@@ -1,13 +1,10 @@
 """
-XAPPY AI Security Utilities
+Magari AiGENT Security Utilities
 
-JWT token handling, password hashing, and OTP generation.
+JWT token handling and password hashing.
 """
 
-import secrets
-import string
 import hashlib
-import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 
@@ -126,24 +123,3 @@ def verify_token(token: str, token_type: str = "access") -> Optional[Dict[str, A
         return None
 
 
-def generate_otp(length: Optional[int] = None) -> str:
-    """Generate a numeric OTP"""
-    otp_length = length or settings.OTP_LENGTH
-    return "".join(secrets.choice(string.digits) for _ in range(otp_length))
-
-
-def hash_otp(otp: str, phone_number: str) -> str:
-    """Hash OTP with a per-recipient salt for storage."""
-    key = settings.SECRET_KEY.encode()
-    msg = f"{phone_number}:{otp}".encode()
-    return hmac.new(key, msg, hashlib.sha256).hexdigest()
-
-
-def generate_secure_token(length: int = 32) -> str:
-    """Generate a secure random token"""
-    return secrets.token_urlsafe(length)
-
-
-def generate_pin(length: int = 4) -> str:
-    """Generate a numeric PIN for badge login"""
-    return "".join(secrets.choice(string.digits) for _ in range(length))

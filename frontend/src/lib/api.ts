@@ -1,164 +1,101 @@
-import axios, { AxiosError, AxiosInstance } from "axios";
+import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-const api: AxiosInstance = axios.create({
+const api = axios.create({
   baseURL: `${API_URL}/api/v1`,
   headers: {
-    "Content-Type": "application/json",
+    'Content-Type': 'application/json',
   },
 });
 
 // Request interceptor - add auth token
-api.interceptors.request.use(
-  (config) => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("access_token");
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+api.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const authData = localStorage.getItem('magari-auth');
+    if (authData) {
+      try {
+        const parsed = JSON.parse(authData);
+        const token = parsed?.state?.accessToken;
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+      } catch {}
     }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+  }
+  return config;
+});
 
-// Response interceptor - handle token refresh
+// Response interceptor - handle 401 (only redirect for non-chat routes)
 api.interceptors.response.use(
   (response) => response,
-  async (error: AxiosError) => {
-    const originalRequest = error.config as any;
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-
-      try {
-        const refreshToken = localStorage.getItem("refresh_token");
-        if (refreshToken) {
-          const response = await axios.post(`${API_URL}/api/v1/auth/refresh`, {
-            refresh_token: refreshToken,
-          });
-
-          const { access_token } = response.data;
-          localStorage.setItem("access_token", access_token);
-
-          originalRequest.headers.Authorization = `Bearer ${access_token}`;
-          return api(originalRequest);
-        }
-      } catch (refreshError) {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        localStorage.removeItem("user");
-        window.location.href = "/auth/login";
+  async (error) => {
+    if (error.response?.status === 401) {
+      const url = error.config?.url || '';
+      const isPublicRoute = url.includes('/chat/');
+      if (!isPublicRoute && typeof window !== 'undefined') {
+        localStorage.removeItem('magari-auth');
+        window.location.href = '/auth/login';
       }
     }
-
     return Promise.reject(error);
   }
 );
 
-// Auth APIs
+// Auth API
 export const authApi = {
-  badgeLogin: (badge_number: string, pin: string) =>
-    api.post("/auth/badge-login", { badge_number, pin }),
-
-  sendOtp: (phone_number: string) =>
-    api.post("/auth/otp/send", { phone_number }),
-
-  verifyOtp: (phone_number: string, otp: string) =>
-    api.post("/auth/otp/verify", { phone_number, otp }),
-
-  refresh: (refresh_token: string) =>
-    api.post("/auth/refresh", { refresh_token }),
-
-  logout: () => api.post("/auth/logout"),
+  login: (email: string, password: string) =>
+    api.post('/auth/login', { email, password }),
 };
 
-// Reports APIs
-export const reportsApi = {
-  list: (params?: {
-    report_type?: string;
-    status?: string;
-    site_id?: string;
-    page?: number;
-    page_size?: number;
-  }) => api.get("/reports", { params }),
-
-  get: (id: string) => api.get(`/reports/${id}`),
-
-  acknowledge: (id: string, notes?: string) =>
-    api.post(`/reports/${id}/acknowledge`, { notes }),
-
-  close: (id: string, notes?: string) =>
-    api.post(`/reports/${id}/close`, { notes }),
-
-  getTimeline: (id: string) => api.get(`/reports/${id}/timeline`),
+// Knowledge API
+export const knowledgeApi = {
+  uploadDocument: (formData: FormData) =>
+    api.post('/knowledge/documents/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  listDocuments: (params?: any) =>
+    api.get('/knowledge/documents', { params }),
+  deleteDocument: (id: string) =>
+    api.delete(`/knowledge/documents/${id}`),
+  reprocessDocument: (id: string) =>
+    api.post(`/knowledge/documents/${id}/reprocess`),
+  getDocumentChunks: (id: string) =>
+    api.get(`/knowledge/documents/${id}/chunks`),
+  listBrains: () =>
+    api.get('/knowledge/brains'),
 };
 
-// Near-Miss APIs
-export const nearMissApi = {
-  list: (params?: {
-    category?: string;
-    status?: string;
-    page?: number;
-    page_size?: number;
-  }) => api.get("/near-miss", { params }),
-
-  get: (id: string) => api.get(`/near-miss/${id}`),
-
-  create: (data: {
-    title: string;
-    description: string;
-    category: string;
-    location_description: string;
-    potential_severity?: string;
-    immediate_actions_taken?: string;
-    area_id?: string;
-    equipment_involved?: string[];
-    weather_conditions?: string;
-    contributing_factors?: string[];
-    recommendations?: string;
-  }) => api.post("/near-miss", data),
+// Chat API
+export const chatApi = {
+  send: (data: { message: string; conversation_id?: string; brain?: string; include_citations?: boolean }) =>
+    api.post('/chat/send', data),
 };
 
-// Incident APIs
-export const incidentApi = {
-  list: (params?: {
-    incident_type?: string;
-    status?: string;
-    page?: number;
-    page_size?: number;
-  }) => api.get("/reports", { params: { ...params, report_type: "incident" } }),
-
-  get: (id: string) => api.get(`/reports/${id}`),
+// API Sources API
+export const apiSourcesApi = {
+  list: (activeOnly = true) =>
+    api.get('/api-sources', { params: { active_only: activeOnly } }),
+  get: (id: string) =>
+    api.get(`/api-sources/${id}`),
+  create: (data: { name: string; description?: string; base_url: string; method?: string; headers?: Record<string, string>; query_template?: string; timeout_seconds?: number }) =>
+    api.post('/api-sources', data),
+  update: (id: string, data: Record<string, any>) =>
+    api.put(`/api-sources/${id}`, data),
+  delete: (id: string) =>
+    api.delete(`/api-sources/${id}`),
+  test: (id: string, query: string) =>
+    api.post(`/api-sources/${id}/test`, { query }),
 };
 
-// Dashboard APIs
-export const dashboardApi = {
-  supervisorStats: () => api.get("/dashboard/supervisor/stats"),
-
-  hseStats: () => api.get("/dashboard/hse/stats"),
-
-  hseTrends: (params?: { days?: number }) =>
-    api.get("/dashboard/hse/trends", { params }),
-};
-
-// Sites APIs
-export const sitesApi = {
-  list: (params?: { skip?: number; limit?: number }) =>
-    api.get("/sites", { params }),
-
-  get: (id: string) => api.get(`/sites/${id}`),
-
-  getAreas: (siteId: string) => api.get(`/sites/${siteId}/areas`),
-};
-
-// Users APIs
-export const usersApi = {
-  me: () => api.get("/users/me"),
-
-  updateProfile: (data: { full_name?: string; email?: string }) =>
-    api.put("/users/me", data),
+// Analytics API
+export const analyticsApi = {
+  usage: (days?: number) =>
+    api.get('/analytics/usage', { params: { days } }),
+  brains: (days?: number) =>
+    api.get('/analytics/brains', { params: { days } }),
+  quality: (days?: number) =>
+    api.get('/analytics/quality', { params: { days } }),
 };
 
 export default api;

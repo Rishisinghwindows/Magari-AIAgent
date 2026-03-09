@@ -1,1 +1,0 @@
-"""Healthcare demo services."""

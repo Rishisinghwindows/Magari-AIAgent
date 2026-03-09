@@ -1,82 +1,65 @@
 """
-Pydantic schemas for XAPPY AI API
+Pydantic schemas for Magari AiGENT API
 """
 from .auth import (
-    BadgeLoginRequest,
-    OTPSendRequest,
-    OTPVerifyRequest,
+    LoginRequest,
     TokenResponse,
     RefreshTokenRequest,
+    RefreshTokenResponse,
 )
 from .user import (
-    UserBase,
-    UserCreate,
     UserUpdate,
     UserResponse,
     UserListResponse,
 )
-from .site import (
-    SiteBase,
-    SiteCreate,
-    SiteResponse,
-    AreaBase,
-    AreaCreate,
-    AreaResponse,
+from .knowledge import (
+    DocumentUploadResponse,
+    DocumentResponse,
+    DocumentListResponse,
+    ChunkResponse,
+    BrainStatsResponse,
+    BrainListResponse,
 )
-from .report import (
-    ReportBase,
-    ReportCreate,
-    ReportUpdate,
-    ReportResponse,
-    ReportListResponse,
-    ReportAcknowledge,
-    ReportClose,
+from .chat import (
+    Citation,
+    ChatRequest,
+    ChatResponse,
+    ConversationResponse,
 )
-from .near_miss import (
-    NearMissCreate,
-    NearMissDetailsResponse,
-    NearMissReportResponse,
-)
-from .common import (
-    PaginatedResponse,
-    MessageResponse,
-    ErrorResponse,
+from .api_source import (
+    ApiSourceCreate,
+    ApiSourceUpdate,
+    ApiSourceResponse,
+    ApiSourceTestRequest,
+    ApiSourceTestResponse,
 )
 
 __all__ = [
     # Auth
-    "BadgeLoginRequest",
-    "OTPSendRequest",
-    "OTPVerifyRequest",
+    "LoginRequest",
     "TokenResponse",
     "RefreshTokenRequest",
+    "RefreshTokenResponse",
     # User
-    "UserBase",
-    "UserCreate",
     "UserUpdate",
     "UserResponse",
     "UserListResponse",
-    # Site
-    "SiteBase",
-    "SiteCreate",
-    "SiteResponse",
-    "AreaBase",
-    "AreaCreate",
-    "AreaResponse",
-    # Report
-    "ReportBase",
-    "ReportCreate",
-    "ReportUpdate",
-    "ReportResponse",
-    "ReportListResponse",
-    "ReportAcknowledge",
-    "ReportClose",
-    # Near-Miss
-    "NearMissCreate",
-    "NearMissDetailsResponse",
-    "NearMissReportResponse",
-    # Common
-    "PaginatedResponse",
-    "MessageResponse",
-    "ErrorResponse",
+    # Knowledge
+    "DocumentUploadResponse",
+    "DocumentResponse",
+    "DocumentListResponse",
+    "ChunkResponse",
+    "BrainStatsResponse",
+    "BrainListResponse",
+    # Chat
+    "Citation",
+    "ChatRequest",
+    "ChatResponse",
+    "ConversationResponse",
+    # API Sources
+    "ApiSourceCreate",
+    "ApiSourceUpdate",
+    "ApiSourceResponse",
+    "ApiSourceTestRequest",
+    "ApiSourceTestResponse",
 ]

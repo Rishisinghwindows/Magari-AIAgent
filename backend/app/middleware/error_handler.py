@@ -1,7 +1,7 @@
 """
 Error Handler Middleware
 
-Custom exception classes and handlers for XAPPY AI.
+Custom exception classes and handlers for Magari AiGENT.
 """
 
 from typing import Optional
@@ -13,8 +13,8 @@ from fastapi.responses import JSONResponse
 from .request_context import get_request_id
 
 
-class XappyException(Exception):
-    """Base exception for XAPPY AI"""
+class MagariException(Exception):
+    """Base exception for Magari AiGENT"""
 
     def __init__(
         self,
@@ -30,7 +30,7 @@ class XappyException(Exception):
         super().__init__(self.message)
 
 
-class ValidationError(XappyException):
+class ValidationError(MagariException):
     """Validation error"""
 
     def __init__(self, message: str, details: Optional[dict] = None):
@@ -42,7 +42,7 @@ class ValidationError(XappyException):
         )
 
 
-class AuthenticationError(XappyException):
+class AuthenticationError(MagariException):
     """Authentication error"""
 
     def __init__(self, message: str = "Authentication failed"):
@@ -53,7 +53,7 @@ class AuthenticationError(XappyException):
         )
 
 
-class AuthorizationError(XappyException):
+class AuthorizationError(MagariException):
     """Authorization error"""
 
     def __init__(self, message: str = "Access denied"):
@@ -64,7 +64,7 @@ class AuthorizationError(XappyException):
         )
 
 
-class NotFoundError(XappyException):
+class NotFoundError(MagariException):
     """Resource not found error"""
 
     def __init__(self, resource: str = "Resource", identifier: Optional[str] = None):
@@ -78,7 +78,7 @@ class NotFoundError(XappyException):
         )
 
 
-class RateLimitError(XappyException):
+class RateLimitError(MagariException):
     """Rate limit exceeded error"""
 
     def __init__(self, message: str = "Rate limit exceeded"):
@@ -89,7 +89,7 @@ class RateLimitError(XappyException):
         )
 
 
-class ServiceUnavailableError(XappyException):
+class ServiceUnavailableError(MagariException):
     """External service unavailable"""
 
     def __init__(self, service: str = "External service"):
@@ -100,11 +100,10 @@ class ServiceUnavailableError(XappyException):
         )
 
 
-async def http_exception_handler(request: Request, exc: XappyException) -> JSONResponse:
-    """Handle XappyException and return structured response"""
+async def http_exception_handler(request: Request, exc: MagariException) -> JSONResponse:
+    """Handle MagariException and return structured response"""
     logger = structlog.get_logger()
 
-    # Log the error
     logger.warning(
         "handled_exception",
         request_id=get_request_id(),

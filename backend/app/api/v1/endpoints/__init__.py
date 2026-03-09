@@ -1,19 +1,15 @@
-"""XAPPY AI API Endpoints"""
+"""Magari AiGENT API Endpoints"""
 
 from . import auth
 from . import users
-from . import sites
-from . import reports
-from . import near_miss
-from . import whatsapp
-from . import dashboard
+from . import knowledge
+from . import chat
+from . import analytics
 
 __all__ = [
     "auth",
     "users",
-    "sites",
-    "reports",
-    "near_miss",
-    "whatsapp",
-    "dashboard",
+    "knowledge",
+    "chat",
+    "analytics",
 ]

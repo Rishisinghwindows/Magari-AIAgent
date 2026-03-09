@@ -1,92 +1,94 @@
+"""
+Seed script for Magari AiGENT demo users.
+
+Usage: python -m scripts.seed_users
+"""
+
 import asyncio
+import sys
+import os
 
-from sqlalchemy import select, or_
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app.core.security import get_password_hash
-from app.db.session import AsyncSessionLocal
+from sqlalchemy import select
+from app.db.session import AsyncSessionLocal, init_db
 from app.models.user import User, UserRole, UserStatus
+from app.core.security import get_password_hash
 
-
-SEED_PIN = "1234"
 
 SEED_USERS = [
     {
-        "badge_number": "WKR-1001",
-        "phone_number": "+919990001001",
-        "full_name": "Worker One",
-        "role": UserRole.WORKER,
+        "email": "admin@magari.com",
+        "full_name": "Magari Admin",
+        "role": UserRole.SUPER_ADMIN,
+        "department": "Technology",
+        "job_title": "System Administrator",
+        "password": "magari2024",
+        "access_brains": ["product", "materials", "ergonomics", "design", "sops", "training"],
     },
     {
-        "badge_number": "SUP-2001",
-        "phone_number": "+919990002001",
-        "full_name": "Supervisor One",
-        "role": UserRole.SUPERVISOR,
+        "email": "marco.rossi@magari.com",
+        "full_name": "Marco Rossi",
+        "role": UserRole.LEADERSHIP,
+        "department": "Executive",
+        "job_title": "Director of Operations",
+        "password": "magari2024",
+        "access_brains": ["product", "materials", "ergonomics", "design", "sops", "training"],
     },
     {
-        "badge_number": "HSE-3001",
-        "phone_number": "+919990003001",
-        "full_name": "HSE Manager One",
-        "role": UserRole.HSE_MANAGER,
+        "email": "sofia.bianchi@magari.com",
+        "full_name": "Sofia Bianchi",
+        "role": UserRole.DESIGN,
+        "department": "Design",
+        "job_title": "Senior Interior Designer",
+        "password": "magari2024",
+        "access_brains": ["product", "materials", "ergonomics", "design"],
     },
     {
-        "badge_number": "CMP-4001",
-        "phone_number": "+919990004001",
-        "full_name": "Compliance One",
-        "role": UserRole.COMPLIANCE_OFFICER,
+        "email": "luca.ferrari@magari.com",
+        "full_name": "Luca Ferrari",
+        "role": UserRole.SALES,
+        "department": "Sales",
+        "job_title": "Sales Consultant",
+        "password": "magari2024",
+        "access_brains": ["product", "materials", "ergonomics"],
     },
     {
-        "badge_number": "ADM-9001",
-        "phone_number": "+919990009001",
-        "full_name": "Admin One",
-        "role": UserRole.ADMIN,
+        "email": "elena.romano@magari.com",
+        "full_name": "Elena Romano",
+        "role": UserRole.OPERATIONS,
+        "department": "Operations",
+        "job_title": "Operations Manager",
+        "password": "magari2024",
+        "access_brains": ["product", "materials", "sops", "training"],
     },
 ]
 
 
-async def main() -> None:
-    pin_hash = get_password_hash(SEED_PIN)
-
-    async with AsyncSessionLocal() as session:
-        for payload in SEED_USERS:
-            badge_number = payload["badge_number"]
-            phone_number = payload["phone_number"]
-
-            result = await session.execute(
-                select(User).where(
-                    or_(
-                        User.badge_number == badge_number,
-                        User.phone_number == phone_number,
-                    )
-                )
+async def seed():
+    await init_db()
+    async with AsyncSessionLocal() as db:
+        for user_data in SEED_USERS:
+            password = user_data.pop("password")
+            existing = await db.execute(
+                select(User).where(User.email == user_data["email"])
             )
-            user = result.scalar_one_or_none()
+            if existing.scalar_one_or_none():
+                print(f"User {user_data['email']} already exists, skipping.")
+                continue
 
-            if user:
-                user.badge_number = badge_number
-                user.phone_number = phone_number
-                user.full_name = payload["full_name"]
-                user.role = payload["role"]
-                user.status = UserStatus.ACTIVE
-                user.pin_hash = pin_hash
-                action = "updated"
-            else:
-                user = User(
-                    badge_number=badge_number,
-                    phone_number=phone_number,
-                    full_name=payload["full_name"],
-                    role=payload["role"],
-                    status=UserStatus.ACTIVE,
-                    pin_hash=pin_hash,
-                )
-                session.add(user)
-                action = "created"
+            user = User(
+                **user_data,
+                password_hash=get_password_hash(password),
+                status=UserStatus.ACTIVE,
+                email_verified=True,
+            )
+            db.add(user)
+            print(f"Created user: {user_data['email']} ({user_data['role'].value})")
 
-            print(f"{action}: {badge_number} ({payload['role'].value})")
-
-        await session.commit()
-
-    print(f"Seed complete. PIN for all users: {SEED_PIN}")
+        await db.commit()
+    print("Seed complete!")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(seed())

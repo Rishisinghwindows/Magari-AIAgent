@@ -1,16 +1,14 @@
-import type { Config } from "tailwindcss";
+import type { Config } from 'tailwindcss'
 
 const config: Config = {
-  darkMode: ["class"],
   content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
     extend: {
       colors: {
-        // Shadcn/UI colors (CSS variable based)
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -44,41 +42,34 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // XAPPY AI Brand Colors (Healthcare Teal Theme)
-        xappy: {
-          primary: "#0D9488",      // Healthcare teal
-          secondary: "#0F766E",    // Healthcare dark teal
-          accent: "#EA317E",       // Accent pink
-          success: "#10B981",      // Green for success
-          warning: "#F59E0B",      // Amber warning
-          danger: "#EF4444",       // Red for errors
-          dark: "#1A1D29",         // Dark charcoal
-          light: "#F8F9FC",        // Light background
-          lavender: "#F0FDFA",     // Light teal background
+        // Magari brand colors
+        charcoal: {
+          DEFAULT: '#1C1C1E',
+          light: '#2C2C2E',
+          dark: '#0E0E10',
         },
-        // Healthcare theme colors
-        haptik: {
-          blue: "#0D9488",
-          navy: "#0F766E",
-          pink: "#EA317E",
-          cyan: "#06B6D4",
-          purple: "#7C3AED",
-          orange: "#F97316",
+        graphite: {
+          DEFAULT: '#2C2C2E',
+          light: '#3C3C3E',
         },
-        // Status colors
-        status: {
-          submitted: "#0D9488",
-          acknowledged: "#8B5CF6",
-          "under-review": "#F59E0B",
-          closed: "#10B981",
-          draft: "#6B7280",
+        gold: {
+          DEFAULT: '#C8A951',
+          light: '#E8D48B',
+          dark: '#A08030',
         },
-        // Severity colors
-        severity: {
-          low: "#10B981",
-          medium: "#F59E0B",
-          high: "#F97316",
-          catastrophic: "#DC2626",
+        marble: {
+          DEFAULT: '#F5F5F0',
+          warm: '#FAF7F2',
+        },
+        bronze: {
+          DEFAULT: '#A0522D',
+          light: '#C07040',
+        },
+        magari: {
+          success: '#10B981',
+          warning: '#F59E0B',
+          danger: '#EF4444',
+          info: '#3B82F6',
         },
       },
       borderRadius: {
@@ -86,12 +77,8 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
-      fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-      },
     },
   },
   plugins: [],
-};
-
-export default config;
+}
+export default config

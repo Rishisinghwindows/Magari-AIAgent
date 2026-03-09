@@ -1,5 +1,5 @@
 """
-XAPPY AI - Oil & Gas Compliance Platform
+Magari AiGENT - Private AI Knowledge Assistant
 
 FastAPI application entry point with production-ready middleware stack.
 """
@@ -14,6 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.db.session import init_db, close_db
@@ -21,10 +22,9 @@ from app.db.redis import close_redis
 from app.api.v1.router import api_router
 from app.middleware.request_context import RequestContextMiddleware
 from app.middleware.logging_middleware import LoggingMiddleware
-from app.middleware.error_handler import XappyException, http_exception_handler
+from app.middleware.error_handler import MagariException, http_exception_handler
 
 
-# Configure structured logging
 def configure_logging() -> None:
     """Configure structured logging with structlog"""
     structlog.configure(
@@ -45,7 +45,6 @@ def configure_logging() -> None:
         cache_logger_on_first_use=True,
     )
 
-    # Set log level
     log_level = logging.WARNING if settings.is_production else logging.DEBUG
     logging.basicConfig(
         format="%(message)s",
@@ -53,18 +52,16 @@ def configure_logging() -> None:
     )
 
 
-# Application startup time
 startup_time: datetime = datetime.now(timezone.utc)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan events"""
-    # Startup
     configure_logging()
     logger = structlog.get_logger()
     logger.info(
-        "Starting XAPPY AI",
+        "Starting Magari AiGENT",
         version=settings.APP_VERSION,
         environment=settings.ENVIRONMENT,
     )
@@ -77,26 +74,45 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.error("Database initialization failed", error=str(e))
         raise
 
+    # Check Ollama connectivity
+    try:
+        from app.services.llm.ollama_client import ollama_client
+        healthy = await ollama_client.health_check()
+        if healthy:
+            logger.info("Ollama LLM service connected", url=settings.OLLAMA_BASE_URL)
+        else:
+            logger.warning("Ollama LLM service not reachable", url=settings.OLLAMA_BASE_URL)
+    except Exception as e:
+        logger.warning("Ollama health check failed", error=str(e))
+
+    # Build BM25 index from existing chunks
+    try:
+        from app.db.session import AsyncSessionLocal
+        from app.services.rag.knowledge_service import knowledge_service
+        async with AsyncSessionLocal() as db:
+            await knowledge_service.rebuild_bm25_index(db)
+            logger.info("BM25 index built on startup")
+    except Exception as e:
+        logger.warning("BM25 index build failed on startup", error=str(e))
+
     yield
 
     # Shutdown
-    logger.info("Shutting down XAPPY AI")
+    logger.info("Shutting down Magari AiGENT")
     await close_db()
     await close_redis()
-    logger.info("Database connections closed")
+    logger.info("Connections closed")
 
 
 def create_application() -> FastAPI:
     """Create and configure the FastAPI application"""
-
-    # OpenAPI documentation settings
     docs_url = "/docs" if not settings.is_production else None
     redoc_url = "/redoc" if not settings.is_production else None
     openapi_url = "/openapi.json" if not settings.is_production else None
 
     app = FastAPI(
         title=settings.APP_NAME,
-        description="Compliance-grade frontline communication platform for Oil & Gas operations",
+        description="Private AI Knowledge Assistant for Magari Premium Furniture",
         version=settings.APP_VERSION,
         docs_url=docs_url,
         redoc_url=redoc_url,
@@ -104,15 +120,9 @@ def create_application() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Middleware stack (order matters - first added = last executed)
-
-    # 1. Request context (first to execute)
+    # Middleware stack
     app.add_middleware(RequestContextMiddleware)
-
-    # 2. Logging
     app.add_middleware(LoggingMiddleware)
-
-    # 3. CORS
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
@@ -120,24 +130,29 @@ def create_application() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    # 4. Compression
     app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     # Exception handlers
-    app.add_exception_handler(XappyException, http_exception_handler)
+    app.add_exception_handler(MagariException, http_exception_handler)
 
     # Include API router
     app.include_router(api_router, prefix="/api/v1")
 
+    # Serve extracted document images as static files
+    import os
+    os.makedirs(settings.DOCUMENT_STORE_DIR, exist_ok=True)
+    app.mount(
+        "/static/documents",
+        StaticFiles(directory=settings.DOCUMENT_STORE_DIR),
+        name="documents",
+    )
+
     return app
 
 
-# Create application instance
 app = create_application()
 
 
-# Health check endpoints (outside of /api/v1 for load balancer)
 @app.get("/health", tags=["Health"])
 async def health_check():
     """Basic health check endpoint"""
@@ -153,8 +168,7 @@ async def health_check():
 
 @app.get("/ready", tags=["Health"])
 async def readiness_check():
-    """Readiness check for Kubernetes"""
-    # TODO: Add database connectivity check
+    """Readiness check"""
     return {"status": "ready"}
 
 

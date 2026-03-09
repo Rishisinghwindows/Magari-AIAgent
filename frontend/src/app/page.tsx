@@ -1,343 +1,262 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
+import Link from 'next/link';
+import { useAuthStore } from '@/store/auth';
 import {
-  ArrowUpRight,
-  Bell,
-  CalendarClock,
-  ClipboardList,
-  FileText,
-  Globe,
-  HeartPulse,
-  LineChart,
-  Stethoscope,
-} from "lucide-react";
-import { Fraunces, Space_Grotesk } from "next/font/google";
+  Brain,
+  BookOpen,
+  Palette,
+  Shield,
+  Cpu,
+  GraduationCap,
+  MessageSquare,
+  ArrowRight,
+  Lock,
+  Server,
+  Zap,
+  Layers,
+  ChevronRight,
+} from 'lucide-react';
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const dashboardStats = [
-  { label: "Facilities", value: "312", detail: "Across 9 provinces" },
-  { label: "Active Campaigns", value: "7", detail: "Polio and dengue" },
-  { label: "Lab Queries", value: "18.4k", detail: "Last 30 days" },
-  { label: "Complaints", value: "96%", detail: "Resolved within 10 days" },
-];
-
-const diseaseTrends = [
-  { label: "Dengue", value: 68, color: "bg-rose-400" },
-  { label: "Respiratory", value: 52, color: "bg-amber-400" },
-  { label: "Diabetes", value: 42, color: "bg-emerald-400" },
-  { label: "Hypertension", value: 36, color: "bg-sky-400" },
-];
-
-const useCases = [
+const BRAINS = [
   {
-    title: "Hospital and Doctor Directory",
-    detail: "Find facilities, specialties, availability, and contact details.",
-    icon: Stethoscope,
+    icon: BookOpen,
+    name: 'Product Catalog',
+    desc: 'Complete furniture collections, dimensions, specifications, and pricing intelligence.',
+    color: 'from-amber-500/20 to-amber-600/5',
   },
   {
-    title: "Symptom Guidance",
-    detail: "Basic triage with safety escalation and no diagnosis.",
-    icon: HeartPulse,
+    icon: Palette,
+    name: 'Materials & Care',
+    desc: 'Fabrics, woods, leathers — sourcing details and maintenance protocols.',
+    color: 'from-rose-500/20 to-rose-600/5',
   },
   {
-    title: "Vaccination and Campaigns",
-    detail: "Publish vaccination drives and public health advisories.",
-    icon: CalendarClock,
+    icon: Cpu,
+    name: 'Ergonomics',
+    desc: 'Comfort science, body-support data, and wellness specifications.',
+    color: 'from-blue-500/20 to-blue-600/5',
   },
   {
-    title: "Lab Report Understanding",
-    detail: "Explain values in simple language with clear disclaimers.",
-    icon: FileText,
+    icon: Layers,
+    name: 'Design Guidelines',
+    desc: 'Style matching, space planning, color theory, and aesthetic principles.',
+    color: 'from-violet-500/20 to-violet-600/5',
   },
   {
-    title: "Complaint and Feedback",
-    detail: "Ticketed accountability with tracked resolution.",
-    icon: ClipboardList,
+    icon: Shield,
+    name: 'SOPs',
+    desc: 'Standard operating procedures, quality standards, and compliance frameworks.',
+    color: 'from-emerald-500/20 to-emerald-600/5',
   },
   {
-    title: "Emergency Services",
-    detail: "Fast access to nearest facilities and emergency numbers.",
-    icon: Bell,
+    icon: GraduationCap,
+    name: 'Training',
+    desc: 'Product training materials, certification paths, and onboarding resources.',
+    color: 'from-cyan-500/20 to-cyan-600/5',
   },
 ];
 
-const insightCards = [
+const FEATURES = [
   {
-    title: "Disease Hotspots",
-    detail: "Identify spikes by district and plan outreach.",
-    value: "4 districts flagged",
+    icon: Lock,
+    title: '100% Private',
+    desc: 'All data stays on your infrastructure. Zero external API calls.',
   },
   {
-    title: "Vaccination Coverage",
-    detail: "Monitor low coverage zones by age group.",
-    value: "82% average coverage",
+    icon: Server,
+    title: 'On-Premises AI',
+    desc: 'Powered by local LLM — no cloud dependencies, full data sovereignty.',
   },
   {
-    title: "Resource Forecast",
-    detail: "Predict OPD load and vaccine stock requirements.",
-    value: "+12% expected next week",
+    icon: Zap,
+    title: 'Instant Answers',
+    desc: 'RAG-powered retrieval with citations from your knowledge base.',
   },
 ];
 
-const alerts = [
-  { title: "Dengue advisory", meta: "Gampaha - Today" },
-  { title: "Heatwave guidance", meta: "Colombo - 2 days" },
-  { title: "Polio drive update", meta: "Kandy - 4 days" },
-];
-
-export default function HomePage() {
-  const router = useRouter();
-  const [scrollY, setScrollY] = useState(0);
-
-  useEffect(() => {
-    const handleScroll = () => setScrollY(window.scrollY);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+export default function LandingPage() {
+  const { isAuthenticated } = useAuthStore();
+  const chatHref = '/chat';
 
   return (
-    <div
-      className={`${spaceGrotesk.className} min-h-screen bg-[#f7f5f2] text-slate-900 overflow-hidden`}
-    >
-      <div className="fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#e8f1ff,transparent_55%)]" />
-        <div
-          className="absolute -right-32 top-[-120px] h-[420px] w-[420px] rounded-full bg-gradient-to-br from-emerald-200/60 via-sky-200/40 to-transparent blur-3xl"
-          style={{ transform: `translateY(${scrollY * 0.1}px)` }}
-        />
-        <div
-          className="absolute -left-36 bottom-[-200px] h-[520px] w-[520px] rounded-full bg-gradient-to-br from-amber-200/50 via-rose-200/40 to-transparent blur-3xl"
-          style={{ transform: `translateY(${scrollY * -0.08}px)` }}
-        />
-      </div>
-
-      <header className="sticky top-0 z-40 backdrop-blur-lg bg-[#f7f5f2]/80 border-b border-slate-200/60">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center">
-              <Image src="/logo.png" alt="Xappy Health" width={36} height={36} />
-            </div>
-            <div>
-              <div className={`${fraunces.className} text-lg`}>Xappy Health</div>
-              <div className="text-xs text-slate-500">Healthcare Information Hub</div>
-            </div>
+    <div className="min-h-screen bg-charcoal-dark text-white overflow-hidden">
+      {/* Nav */}
+      <nav className="relative z-10 max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-gold to-gold-dark flex items-center justify-center">
+            <Brain className="w-5 h-5 text-charcoal-dark" />
           </div>
-          <div className="hidden md:flex items-center gap-6 text-sm">
-            <a className="text-slate-600 hover:text-slate-900" href="#dashboard">
-              Dashboard
-            </a>
-            <a className="text-slate-600 hover:text-slate-900" href="#use-cases">
-              Use cases
-            </a>
-            <a className="text-slate-600 hover:text-slate-900" href="#admin">
-              Ministry tools
-            </a>
-          </div>
-          <button
-            onClick={() => router.push("/auth/login")}
-            className="rounded-full bg-slate-900 text-white px-5 py-2 text-sm hover:bg-slate-800"
+          <span className="text-lg font-semibold tracking-tight">
+            Magari <span className="text-gold">AiGENT</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link
+            href={chatHref}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-gold border border-gold/30 rounded-lg hover:bg-gold/10 transition-all"
           >
-            Sign in
-          </button>
+            <MessageSquare className="w-4 h-4" />
+            Open Chat
+          </Link>
+          <Link
+            href="/auth/login"
+            className="flex items-center gap-2 px-4 py-2 text-sm bg-gold text-charcoal-dark font-medium rounded-lg hover:bg-gold-light transition-all"
+          >
+            Sign In
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
-      </header>
+      </nav>
 
-      <section className="max-w-6xl mx-auto px-6 pt-16 pb-12 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
-        <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1 text-xs uppercase tracking-[0.25em] text-slate-500">
-            Government controlled
+      {/* Hero */}
+      <section className="relative max-w-6xl mx-auto px-6 pt-16 pb-24">
+        {/* Background glow */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gold/5 rounded-full blur-[120px] pointer-events-none" />
+
+        <div className="relative text-center max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-gold/20 bg-gold/5 text-gold text-xs font-medium mb-8">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+            Powered by 6 Intelligence Brains
           </div>
-          <h1 className={`${fraunces.className} text-4xl md:text-5xl leading-tight`}>
-            A national view of health needs, services, and citizen support.
+
+          <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-6">
+            Private Intelligence
+            <br />
+            <span className="bg-gradient-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+              for Design-Led
+            </span>
+            <br />
+            Excellence
           </h1>
-          <p className="text-slate-600 text-base md:text-lg">
-            Xappy Health powers a multilingual information hub and a decision dashboard for Sri
-            Lanka. It delivers safe guidance, campaign updates, and accountable feedback without
-            diagnosing or prescribing.
+
+          <p className="text-lg md:text-xl text-white/50 max-w-2xl mx-auto mb-10 leading-relaxed">
+            Your AI knowledge assistant for Magari&apos;s premium furniture collections.
+            Ask questions, get cited answers — running entirely on your premises.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => router.push("/hse/chat")}
-              className="rounded-full bg-emerald-600 text-white px-6 py-3 text-sm font-semibold hover:bg-emerald-500"
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link
+              href={chatHref}
+              className="group flex items-center gap-3 px-7 py-3.5 bg-gradient-to-r from-gold to-gold-dark text-charcoal-dark font-semibold rounded-xl hover:shadow-lg hover:shadow-gold/20 transition-all"
             >
-              Launch demo chat
-            </button>
-            <button
-              onClick={() => router.push("/ai-bot")}
-              className="rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-slate-700 hover:border-slate-400"
+              <MessageSquare className="w-5 h-5" />
+              Start a Conversation
+              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+            <a
+              href="#brains"
+              className="flex items-center gap-2 px-6 py-3.5 text-white/70 hover:text-white border border-white/10 rounded-xl hover:border-white/20 transition-all"
             >
-              View AI flow
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-4 pt-4">
-            {dashboardStats.map((stat) => (
-              <div key={stat.label} className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-                <div className="text-xs text-slate-500 uppercase tracking-wide">{stat.label}</div>
-                <div className="text-2xl font-semibold text-slate-900">{stat.value}</div>
-                <div className="text-xs text-slate-500">{stat.detail}</div>
-              </div>
-            ))}
+              Explore Brains
+            </a>
           </div>
         </div>
 
-        <div
-          className="rounded-[32px] border border-slate-200 bg-white/80 p-6 shadow-[0_30px_60px_-40px_rgba(15,23,42,0.6)]"
-          id="dashboard"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-xs uppercase tracking-[0.3em] text-slate-400">Live overview</div>
-              <div className={`${fraunces.className} text-2xl mt-2`}>Disease signals</div>
+        {/* Stats */}
+        <div className="relative grid grid-cols-3 gap-6 max-w-xl mx-auto mt-20">
+          {[
+            { value: '6', label: 'Intelligence Brains' },
+            { value: '100%', label: 'On-Premises' },
+            { value: '0', label: 'External API Calls' },
+          ].map((stat) => (
+            <div key={stat.label} className="text-center">
+              <div className="text-2xl md:text-3xl font-bold text-gold">{stat.value}</div>
+              <div className="text-xs text-white/40 mt-1">{stat.label}</div>
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <LineChart className="w-4 h-4" />
-              7-day trend
-            </div>
-          </div>
-          <div className="mt-6 space-y-4">
-            {diseaseTrends.map((item) => (
-              <div key={item.label} className="flex items-center gap-3">
-                <div className="w-24 text-sm text-slate-600">{item.label}</div>
-                <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className={`${item.color} h-full`} style={{ width: `${item.value}%` }} />
+          ))}
+        </div>
+      </section>
+
+      {/* Features bar */}
+      <section className="border-y border-white/5 bg-charcoal/50">
+        <div className="max-w-6xl mx-auto px-6 py-12">
+          <div className="grid md:grid-cols-3 gap-8">
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <div key={feature.title} className="flex items-start gap-4">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gold/10 flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-gold" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-sm mb-1">{feature.title}</h3>
+                    <p className="text-sm text-white/40 leading-relaxed">{feature.desc}</p>
+                  </div>
                 </div>
-                <div className="w-10 text-sm text-slate-500 text-right">{item.value}%</div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            {insightCards.map((card) => (
-              <div key={card.title} className="rounded-2xl bg-slate-50 p-3 border border-slate-200">
-                <div className="text-xs text-slate-500 uppercase tracking-wide">{card.title}</div>
-                <div className="text-sm font-semibold text-slate-800 mt-2">{card.value}</div>
-                <div className="text-xs text-slate-500">{card.detail}</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <section id="use-cases" className="max-w-6xl mx-auto px-6 py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-xs uppercase tracking-[0.3em] text-slate-400">Citizen services</div>
-            <h2 className={`${fraunces.className} text-3xl mt-2`}>Five safe, high-impact flows</h2>
-          </div>
-          <div className="text-sm text-slate-500">Multilingual - Sinhala - Tamil - English</div>
+      {/* Brains */}
+      <section id="brains" className="max-w-6xl mx-auto px-6 py-24">
+        <div className="text-center mb-14">
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">
+            Six Specialized <span className="text-gold">Brains</span>
+          </h2>
+          <p className="text-white/40 max-w-lg mx-auto">
+            Each brain is a domain-specific intelligence layer trained on your proprietary knowledge base.
+          </p>
         </div>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          {useCases.map((item) => {
-            const Icon = item.icon;
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {BRAINS.map((brain) => {
+            const Icon = brain.icon;
             return (
-              <div key={item.title} className="rounded-3xl border border-slate-200 bg-white/80 p-5 flex gap-4">
-                <div className="h-12 w-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
-                  <Icon className="h-5 w-5" />
+              <div
+                key={brain.name}
+                className="group relative p-6 rounded-2xl bg-gradient-to-br from-white/[0.04] to-transparent border border-white/[0.06] hover:border-gold/20 transition-all duration-300"
+              >
+                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${brain.color} flex items-center justify-center mb-4`}>
+                  <Icon className="w-6 h-6 text-gold" />
                 </div>
-                <div>
-                  <div className="text-lg font-semibold text-slate-900">{item.title}</div>
-                  <div className="text-sm text-slate-600">{item.detail}</div>
-                </div>
+                <h3 className="text-lg font-semibold mb-2">{brain.name}</h3>
+                <p className="text-sm text-white/40 leading-relaxed">{brain.desc}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      <section id="admin" className="max-w-6xl mx-auto px-6 py-12">
-        <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-10 items-center">
-          <div className="space-y-5">
-            <div className="text-xs uppercase tracking-[0.3em] text-slate-400">Ministry controls</div>
-            <h2 className={`${fraunces.className} text-3xl`}>Policy-led dashboard</h2>
-            <p className="text-slate-600">
-              Content is curated by ministry teams. The AI retrieves approved content only, with
-              audit logs for every interaction and escalation.
+      {/* CTA */}
+      <section className="max-w-6xl mx-auto px-6 pb-24">
+        <div className="relative rounded-2xl border border-white/[0.06] bg-gradient-to-br from-gold/[0.04] to-transparent p-12 md:p-16 text-center overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-gold/5 via-transparent to-gold/5 pointer-events-none" />
+          <div className="relative">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">
+              Ready to explore your knowledge?
+            </h2>
+            <p className="text-white/40 max-w-lg mx-auto mb-8">
+              Start a conversation with Magari AiGENT and get instant, cited answers from your private knowledge base.
             </p>
-            <div className="grid gap-3">
-              <div className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-                <div className="text-sm font-semibold">Campaign editor</div>
-                <div className="text-xs text-slate-500">Publish polio and dengue drives.</div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-                <div className="text-sm font-semibold">Alerts console</div>
-                <div className="text-xs text-slate-500">Push outbreak warnings with safety guidance.</div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-                <div className="text-sm font-semibold">Complaint tracker</div>
-                <div className="text-xs text-slate-500">Route tickets and monitor resolution.</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-[32px] border border-slate-200 bg-white/80 p-6">
-            <div className="flex items-center justify-between">
-              <div className="text-xs uppercase tracking-[0.3em] text-slate-400">Live alerts</div>
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <Globe className="w-4 h-4" /> Province feed
-              </div>
-            </div>
-            <div className="mt-4 space-y-3">
-              {alerts.map((alert) => (
-                <div key={alert.title} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <div>
-                    <div className="text-sm font-semibold">{alert.title}</div>
-                    <div className="text-xs text-slate-500">{alert.meta}</div>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400" />
-                </div>
-              ))}
-            </div>
-            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-900 text-white p-4">
-              <div className="text-xs uppercase tracking-[0.3em] text-white/50">Audit trail</div>
-              <div className="mt-2 text-sm">Escalation triggered - Symptom flow - Kandy</div>
-              <div className="text-xs text-white/60">Logged 2 minutes ago</div>
-            </div>
+            <Link
+              href={chatHref}
+              className="inline-flex items-center gap-3 px-8 py-4 bg-gold text-charcoal-dark font-semibold rounded-xl hover:bg-gold-light hover:shadow-lg hover:shadow-gold/20 transition-all"
+            >
+              <MessageSquare className="w-5 h-5" />
+              Launch Chat
+              <ArrowRight className="w-5 h-5" />
+            </Link>
           </div>
         </div>
       </section>
 
-      <section className="max-w-6xl mx-auto px-6 pb-16">
-        <div className="rounded-[36px] bg-slate-900 text-white p-8 md:p-10">
-          <div className="flex flex-wrap items-center justify-between gap-6">
-            <div>
-              <div className="text-xs uppercase tracking-[0.3em] text-white/50">National health data</div>
-              <h2 className={`${fraunces.className} text-3xl mt-2`}>Prepared for predictive insights</h2>
-              <p className="text-white/70 mt-3 max-w-2xl">
-                Forecast admissions, flag supply risks, and map service coverage. Use analytics to
-                allocate mobile clinics and prevent stock-outs.
-              </p>
+      {/* Footer */}
+      <footer className="border-t border-white/5 py-8">
+        <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded bg-gold/20 flex items-center justify-center">
+              <Brain className="w-3.5 h-3.5 text-gold" />
             </div>
-            <button className="rounded-full bg-white text-slate-900 px-6 py-3 text-sm font-semibold hover:bg-slate-100">
-              View analytics
-            </button>
+            <span className="text-sm text-white/30">Magari AiGENT v1.0</span>
           </div>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl bg-white/10 p-4">
-              <div className="text-sm font-semibold">Outbreak prediction</div>
-              <div className="text-xs text-white/60">Dengue risk modeled with weather feeds.</div>
-            </div>
-            <div className="rounded-2xl bg-white/10 p-4">
-              <div className="text-sm font-semibold">Resource allocation</div>
-              <div className="text-xs text-white/60">Auto-suggest staffing based on intake.</div>
-            </div>
-            <div className="rounded-2xl bg-white/10 p-4">
-              <div className="text-sm font-semibold">Unified health records</div>
-              <div className="text-xs text-white/60">Interoperable data with audit controls.</div>
-            </div>
-          </div>
+          <p className="text-xs text-white/20">
+            100% Private, On-Premises AI — No Data Leaves Your Infrastructure
+          </p>
         </div>
-      </section>
+      </footer>
     </div>
   );
 }

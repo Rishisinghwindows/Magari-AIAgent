@@ -3,27 +3,27 @@ version: '3.8'
 services:
   db:
     image: postgres:15-alpine
-    container_name: xappy_db
+    container_name: magari_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
     environment:
-      POSTGRES_USER: xappy
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xappy_secret_2024}
-      POSTGRES_DB: xappy_db
+      POSTGRES_USER: magari
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-magari_secret_2024}
+      POSTGRES_DB: magari_db
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U xappy -d xappy_db"]
+      test: ["CMD-SHELL", "pg_isready -U magari -d magari_db"]
       interval: 5s
       timeout: 5s
       retries: 5
     networks:
-      - xappy_network
+      - magari_network
 
   redis:
     image: redis:7-alpine
-    container_name: xappy_redis
+    container_name: magari_redis
     volumes:
       - redis_data:/data
     ports:
@@ -34,26 +34,42 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - xappy_network
+      - magari_network
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: magari_ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:11434/api/tags || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - magari_network
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: xappy_backend
+    container_name: magari_backend
     volumes:
       - ./backend:/app
       - ./uploads:/app/uploads
+      - ./document_store:/app/document_store
+      - ./chromadb_data:/app/chromadb_data
     environment:
-      - DATABASE_URL=postgresql+asyncpg://xappy:${POSTGRES_PASSWORD:-xappy_secret_2024}@db:5432/xappy_db
+      - DATABASE_URL=postgresql+asyncpg://magari:${POSTGRES_PASSWORD:-magari_secret_2024}@db:5432/magari_db
       - REDIS_URL=redis://redis:6379/0
-      - SECRET_KEY=${SECRET_KEY:-xappy-secret-key-change-in-production}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - WHATSAPP_ACCESS_TOKEN=${WHATSAPP_ACCESS_TOKEN}
-      - WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID}
-      - WHATSAPP_VERIFY_TOKEN=${WHATSAPP_VERIFY_TOKEN:-xappy_verify_token}
-      - BHASHINI_API_KEY=${BHASHINI_API_KEY}
-      - BHASHINI_USER_ID=${BHASHINI_USER_ID}
+      - SECRET_KEY=${SECRET_KEY:-magari-secret-key-change-in-production}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.1:8b
+      - OLLAMA_EMBED_MODEL=nomic-embed-text
+      - CHROMADB_PERSIST_DIR=/app/chromadb_data
+      - DOCUMENT_STORE_DIR=/app/document_store
       - ENVIRONMENT=development
     ports:
       - "8000:8000"
@@ -62,15 +78,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      ollama:
+        condition: service_healthy
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     networks:
-      - xappy_network
+      - magari_network
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: xappy_frontend
+    container_name: magari_frontend
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -83,12 +101,13 @@ services:
       - backend
     command: npm run dev
     networks:
-      - xappy_network
+      - magari_network
 
 volumes:
   postgres_data:
   redis_data:
+  ollama_data:
 
 networks:
-  xappy_network:
+  magari_network:
     driver: bridge

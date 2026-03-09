@@ -25,12 +25,18 @@ email-validator>=2.1.0
 httpx>=0.26.0
 aiohttp>=3.9.0
 
-# AI/LLM
-openai>=1.12.0
+# AI/LLM (Ollama-based)
 langchain>=0.1.0
-langchain-openai>=0.0.5
 langgraph>=0.0.20
-tiktoken>=0.6.0
+
+# RAG Pipeline
+chromadb>=0.4.0
+rank-bm25>=0.2.2
+sentence-transformers>=2.2.0
+
+# Document Parsing
+python-docx>=1.1.0
+pymupdf>=1.23.0
 
 # Environment
 python-dotenv>=1.0.0
@@ -41,11 +47,7 @@ structlog>=24.1.0
 # File handling
 Pillow>=10.2.0
 
-# Audio processing (requires ffmpeg system dependency)
-pydub>=0.25.0
-
-# PDF/Excel export
-reportlab>=4.0.0
+# Excel processing
 openpyxl>=3.1.0
 
 # Testing

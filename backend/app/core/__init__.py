@@ -1,4 +1,4 @@
-"""Core configuration and utilities for XAPPY AI"""
+"""Core configuration and utilities for Magari AiGENT"""
 
 from .config import settings
 from .security import (
@@ -7,7 +7,6 @@ from .security import (
     verify_token,
     verify_password,
     get_password_hash,
-    generate_otp,
 )
 
 __all__ = [
@@ -17,5 +16,4 @@ __all__ = [
     "verify_token",
     "verify_password",
     "get_password_hash",
-    "generate_otp",
 ]

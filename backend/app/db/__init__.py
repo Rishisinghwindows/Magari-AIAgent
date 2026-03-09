@@ -1,4 +1,4 @@
-"""Database module for XAPPY AI"""
+"""Database module for Magari AiGENT"""
 
 from .session import Base, get_db, engine, AsyncSessionLocal
 

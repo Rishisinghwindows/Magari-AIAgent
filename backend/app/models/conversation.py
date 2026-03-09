@@ -1,7 +1,7 @@
 """
-XAPPY AI Conversation and Message Models
+Magari AiGENT Conversation and Message Models
 
-Chat/conversation tracking for WhatsApp, SMS, and web chat.
+Chat/conversation tracking for web and mobile.
 """
 
 import enum
@@ -18,7 +18,6 @@ from app.db.session import Base
 
 if TYPE_CHECKING:
     from .user import User
-    from .report import Report
 
 
 class ConversationStatus(str, enum.Enum):
@@ -27,46 +26,30 @@ class ConversationStatus(str, enum.Enum):
     WAITING_INPUT = "waiting_input"
     COMPLETED = "completed"
     EXPIRED = "expired"
-    ESCALATED = "escalated"
 
 
 class ConversationContext(str, enum.Enum):
     """Current context/flow in the conversation"""
-    GREETING = "greeting"
-    MAIN_MENU = "main_menu"
-    NEAR_MISS_FILING = "near_miss_filing"
-    INCIDENT_FILING = "incident_filing"
-    DAILY_LOG_FILING = "daily_log_filing"
-    SHIFT_HANDOVER = "shift_handover"
-    TOOLBOX_TALK = "toolbox_talk"
-    PTW_EVIDENCE = "ptw_evidence"
-    LOTO_EVIDENCE = "loto_evidence"
-    SPILL_REPORT = "spill_report"
-    INSPECTION = "inspection"
-    STATUS_CHECK = "status_check"
-    HELP = "help"
-    OTHER = "other"
+    KNOWLEDGE_QUERY = "knowledge_query"
+    PRODUCT_INQUIRY = "product_inquiry"
+    ORDER_STATUS = "order_status"
+    DESIGN_CONSULTATION = "design_consultation"
+    SOP_LOOKUP = "sop_lookup"
+    TRAINING_QUERY = "training_query"
+    GENERAL = "general"
 
 
 class MessageType(str, enum.Enum):
     """Types of messages"""
     TEXT = "text"
-    IMAGE = "image"
-    AUDIO = "audio"
-    VIDEO = "video"
     DOCUMENT = "document"
-    LOCATION = "location"
-    CONTACT = "contact"
-    STICKER = "sticker"
-    INTERACTIVE = "interactive"
-    BUTTON = "button"
     SYSTEM = "system"
 
 
 class MessageDirection(str, enum.Enum):
     """Message direction"""
-    INBOUND = "inbound"    # From user to system
-    OUTBOUND = "outbound"  # From system to user
+    INBOUND = "inbound"
+    OUTBOUND = "outbound"
 
 
 class MessageStatus(str, enum.Enum):
@@ -79,9 +62,7 @@ class MessageStatus(str, enum.Enum):
 
 
 class Conversation(Base):
-    """
-    Conversation model for chat sessions.
-    """
+    """Conversation model for chat sessions."""
     __tablename__ = "conversations"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -90,43 +71,38 @@ class Conversation(Base):
         default=uuid.uuid4
     )
 
-    # User
-    user_id: Mapped[uuid.UUID] = mapped_column(
+    # User (nullable for guest/anonymous chat)
+    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True
     )
 
     # Platform
     platform: Mapped[str] = mapped_column(
         String(50),
-        default="whatsapp",
-        comment="Platform: whatsapp, sms, web"
-    )
-    phone_number: Mapped[Optional[str]] = mapped_column(
-        String(20),
-        nullable=True,
-        index=True
+        default="web",
+        comment="Platform: web, mobile"
     )
 
     # Status and context
     status: Mapped[ConversationStatus] = mapped_column(
-        Enum(ConversationStatus),
+        Enum(ConversationStatus, values_callable=lambda x: [e.value for e in x], create_constraint=False, native_enum=False),
         default=ConversationStatus.ACTIVE,
         nullable=False
     )
     current_context: Mapped[ConversationContext] = mapped_column(
-        Enum(ConversationContext),
-        default=ConversationContext.GREETING,
+        Enum(ConversationContext, values_callable=lambda x: [e.value for e in x], create_constraint=False, native_enum=False),
+        default=ConversationContext.GENERAL,
         nullable=False
     )
 
-    # State data for multi-step flows
+    # State data
     context_data: Mapped[Optional[dict]] = mapped_column(
         JSONB,
         nullable=True,
-        comment="State data for current context (e.g., report draft)"
+        comment="State data for current context"
     )
 
     # AI context
@@ -161,11 +137,6 @@ class Conversation(Base):
         onupdate=func.now(),
         nullable=False
     )
-    expires_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True,
-        comment="When conversation expires (24hr for WhatsApp)"
-    )
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="conversations")
@@ -175,7 +146,6 @@ class Conversation(Base):
         cascade="all, delete-orphan",
         order_by="Message.created_at"
     )
-    reports: Mapped[List["Report"]] = relationship("Report", back_populates="conversation")
 
     __table_args__ = (
         Index("ix_conversations_user_status", "user_id", "status"),
@@ -187,9 +157,7 @@ class Conversation(Base):
 
 
 class Message(Base):
-    """
-    Message model for individual messages in a conversation.
-    """
+    """Message model for individual messages in a conversation."""
     __tablename__ = "messages"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -208,11 +176,11 @@ class Message(Base):
 
     # Direction and type
     direction: Mapped[MessageDirection] = mapped_column(
-        Enum(MessageDirection),
+        Enum(MessageDirection, values_callable=lambda x: [e.value for e in x], create_constraint=False, native_enum=False),
         nullable=False
     )
     message_type: Mapped[MessageType] = mapped_column(
-        Enum(MessageType),
+        Enum(MessageType, values_callable=lambda x: [e.value for e in x], create_constraint=False, native_enum=False),
         default=MessageType.TEXT,
         nullable=False
     )
@@ -221,46 +189,7 @@ class Message(Base):
     content: Mapped[Optional[str]] = mapped_column(
         Text,
         nullable=True,
-        comment="Text content or caption"
-    )
-    content_translated: Mapped[Optional[str]] = mapped_column(
-        Text,
-        nullable=True,
-        comment="Translated content (if applicable)"
-    )
-
-    # Media
-    media_url: Mapped[Optional[str]] = mapped_column(
-        String(500),
-        nullable=True
-    )
-    media_mime_type: Mapped[Optional[str]] = mapped_column(
-        String(100),
-        nullable=True
-    )
-    media_id: Mapped[Optional[str]] = mapped_column(
-        String(255),
-        nullable=True,
-        comment="External media ID (WhatsApp media ID)"
-    )
-
-    # Location (for location messages)
-    location_lat: Mapped[Optional[float]] = mapped_column(nullable=True)
-    location_lng: Mapped[Optional[float]] = mapped_column(nullable=True)
-    location_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-
-    # Status
-    status: Mapped[MessageStatus] = mapped_column(
-        Enum(MessageStatus),
-        default=MessageStatus.SENT,
-        nullable=False
-    )
-
-    # External references
-    external_id: Mapped[Optional[str]] = mapped_column(
-        String(255),
-        nullable=True,
-        comment="External message ID (WhatsApp message ID)"
+        comment="Text content"
     )
 
     # AI processing
@@ -270,14 +199,32 @@ class Message(Base):
     )
     entities_extracted: Mapped[Optional[dict]] = mapped_column(
         JSONB,
-        nullable=True,
-        comment="Extracted entities {type: value}"
+        nullable=True
     )
+
+    # Citations for RAG responses
+    citations: Mapped[Optional[dict]] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Citations from knowledge base"
+    )
+    brain_used: Mapped[Optional[str]] = mapped_column(
+        String(50),
+        nullable=True
+    )
+    confidence: Mapped[Optional[float]] = mapped_column(nullable=True)
 
     # Metadata
     extra_data: Mapped[Optional[dict]] = mapped_column(
         JSONB,
         nullable=True
+    )
+
+    # Status
+    status: Mapped[MessageStatus] = mapped_column(
+        Enum(MessageStatus, values_callable=lambda x: [e.value for e in x], create_constraint=False, native_enum=False),
+        default=MessageStatus.SENT,
+        nullable=False
     )
 
     # Timestamps
@@ -286,14 +233,6 @@ class Message(Base):
         server_default=func.now(),
         nullable=False,
         index=True
-    )
-    delivered_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
-    )
-    read_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
     )
 
     # Relationships
