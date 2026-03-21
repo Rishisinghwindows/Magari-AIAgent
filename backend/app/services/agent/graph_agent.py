@@ -36,6 +36,11 @@ class MagariAgentState(TypedDict, total=False):
     confidence: Optional[float]
     processing_time_ms: Optional[int]
     model_used: Optional[str]
+    follow_up_questions: Optional[List[str]]
+    # New module state keys
+    support_data: Optional[Dict[str, Any]]
+    quote_data: Optional[Dict[str, Any]]
+    analytics_data: Optional[Dict[str, Any]]
 
 
 async def router_node(state: MagariAgentState) -> MagariAgentState:
@@ -74,6 +79,12 @@ async def router_node(state: MagariAgentState) -> MagariAgentState:
         routed_to = "direct"
     elif intent == "order_status":
         routed_to = "api"
+    elif intent == "support_query":
+        routed_to = "support"
+    elif intent == "quote_request":
+        routed_to = "quote"
+    elif intent == "analytics_query":
+        routed_to = "analytics_agent"
     elif intent in ("knowledge_query", "product_inquiry", "sop_lookup", "training_query", "design_consultation"):
         routed_to = "rag"
     else:
@@ -128,6 +139,7 @@ async def rag_node(state: MagariAgentState) -> MagariAgentState:
             "processing_time_ms": elapsed,
             "model_used": result.model,
             "target_brain": result.brain_used or target_brain,
+            "follow_up_questions": result.follow_up_questions,
         }
     except Exception as e:
         logger.error("rag_query_failed", error=str(e))
@@ -302,14 +314,15 @@ async def direct_node(state: MagariAgentState) -> MagariAgentState:
 
     if intent == "greeting" or any(g in message for g in ["hello", "hi", "hey", "good morning", "good afternoon"]):
         response = (
-            "Hello! I'm Magari AiGENT, your knowledge assistant for Magari's premium furniture collections. "
+            "Hello! I'm Magari AiGENT, your AI assistant for Magari's premium furniture operations. "
             "I can help you with:\n\n"
             "- **Product information** — Collections, dimensions, pricing\n"
             "- **Materials & care** — Fabrics, woods, leather care guides\n"
             "- **Design guidance** — Space planning, style matching\n"
-            "- **Ergonomics** — Comfort features, specifications\n"
-            "- **SOPs** — Standard operating procedures\n"
-            "- **Training** — Product training materials\n\n"
+            "- **Support** — Warranty, installation, repair queries\n"
+            "- **Quotes** — Pricing, BOQ generation, cost estimates\n"
+            "- **Analytics** — Data insights across operations\n"
+            "- **SOPs & Training** — Procedures and training materials\n\n"
             "What would you like to know?"
         )
     elif intent == "out_of_scope":
@@ -333,6 +346,166 @@ async def direct_node(state: MagariAgentState) -> MagariAgentState:
     }
 
 
+async def support_node(state: MagariAgentState) -> MagariAgentState:
+    """Handle support-related queries via RAG + ticket context."""
+    from app.services.rag.knowledge_service import knowledge_service
+    from app.db.session import AsyncSessionLocal
+
+    message = state.get("message", "")
+    start = time.time()
+
+    try:
+        async with AsyncSessionLocal() as db:
+            result = await knowledge_service.query(
+                query_text=message,
+                brain="sops",
+                db=db,
+            )
+        elapsed = int((time.time() - start) * 1000)
+
+        answer = (
+            "Based on our support guidelines:\n\n" + result.answer +
+            "\n\nYou can create a support ticket from the **Support** section for further assistance."
+        )
+
+        citations = [
+            {
+                "document_id": str(c.document_id),
+                "document_title": c.document_title,
+                "chunk_id": str(c.chunk_id),
+                "content_snippet": c.content_snippet,
+                "page_number": c.page_number,
+                "section_title": c.section_title,
+                "relevance_score": c.relevance_score,
+                "image_urls": c.image_urls,
+            }
+            for c in result.citations
+        ]
+
+        return {
+            "response": answer,
+            "citations": citations,
+            "confidence": result.confidence,
+            "processing_time_ms": elapsed,
+            "model_used": result.model,
+        }
+    except Exception as e:
+        logger.error("support_node_failed", error=str(e))
+        return {
+            "response": "I can help with support queries. Please visit the **Support** section to create a ticket or check existing ones.",
+            "citations": [],
+            "confidence": 0.5,
+            "processing_time_ms": int((time.time() - start) * 1000),
+        }
+
+
+async def quote_node(state: MagariAgentState) -> MagariAgentState:
+    """Handle quote/pricing-related queries."""
+    from app.services.rag.knowledge_service import knowledge_service
+    from app.db.session import AsyncSessionLocal
+
+    message = state.get("message", "")
+    start = time.time()
+
+    try:
+        async with AsyncSessionLocal() as db:
+            result = await knowledge_service.query(
+                query_text=message,
+                brain="product",
+                db=db,
+            )
+        elapsed = int((time.time() - start) * 1000)
+
+        answer = (
+            result.answer +
+            "\n\nTo create a formal quote with these products, visit the **Quotes** section "
+            "or use the AI Quote Builder."
+        )
+
+        citations = [
+            {
+                "document_id": str(c.document_id),
+                "document_title": c.document_title,
+                "chunk_id": str(c.chunk_id),
+                "content_snippet": c.content_snippet,
+                "page_number": c.page_number,
+                "section_title": c.section_title,
+                "relevance_score": c.relevance_score,
+                "image_urls": c.image_urls,
+            }
+            for c in result.citations
+        ]
+
+        return {
+            "response": answer,
+            "citations": citations,
+            "confidence": result.confidence,
+            "processing_time_ms": elapsed,
+            "model_used": result.model,
+        }
+    except Exception as e:
+        logger.error("quote_node_failed", error=str(e))
+        return {
+            "response": "I can help with pricing and quotes. Visit the **Quotes** section to create a detailed quote.",
+            "citations": [],
+            "confidence": 0.5,
+            "processing_time_ms": int((time.time() - start) * 1000),
+        }
+
+
+async def analytics_agent_node(state: MagariAgentState) -> MagariAgentState:
+    """Handle analytics/data queries via NL-to-SQL."""
+    from app.services.llm.llm_service import llm_service
+    from app.services.analytics.query_builder import (
+        parse_nl_to_query_spec, validate_spec, execute_safe_query, format_results
+    )
+    from app.db.session import AsyncSessionLocal
+
+    message = state.get("message", "")
+    start = time.time()
+
+    try:
+        spec = await parse_nl_to_query_spec(message, llm_service)
+        if not spec or not spec.get("table"):
+            return {
+                "response": "I couldn't understand that analytics query. Try asking about tickets, quotes, leads, or conversations.",
+                "citations": [],
+                "confidence": 0.3,
+                "processing_time_ms": int((time.time() - start) * 1000),
+            }
+
+        valid, error = validate_spec(spec)
+        if not valid:
+            return {
+                "response": f"Query validation failed: {error}. Please rephrase.",
+                "citations": [],
+                "confidence": 0.3,
+                "processing_time_ms": int((time.time() - start) * 1000),
+            }
+
+        async with AsyncSessionLocal() as db:
+            rows = await execute_safe_query(spec, db)
+
+        formatted = await format_results(rows, spec, message, llm_service)
+        elapsed = int((time.time() - start) * 1000)
+
+        return {
+            "response": formatted["summary"],
+            "citations": [],
+            "confidence": 0.8,
+            "processing_time_ms": elapsed,
+            "analytics_data": formatted,
+        }
+    except Exception as e:
+        logger.error("analytics_agent_node_failed", error=str(e))
+        return {
+            "response": "I encountered an error running that analytics query. Visit the **Insights** section for more options.",
+            "citations": [],
+            "confidence": 0.0,
+            "processing_time_ms": int((time.time() - start) * 1000),
+        }
+
+
 def route_decision(state: MagariAgentState) -> str:
     """Conditional edge: decide which node to route to."""
     routed_to = state.get("routed_to", "rag")
@@ -342,6 +515,12 @@ def route_decision(state: MagariAgentState) -> str:
         return "api"
     elif routed_to == "reasoning":
         return "reasoning"
+    elif routed_to == "support":
+        return "support"
+    elif routed_to == "quote":
+        return "quote"
+    elif routed_to == "analytics_agent":
+        return "analytics_agent"
     else:
         return "rag"
 
@@ -356,6 +535,9 @@ def build_graph():
     graph.add_node("api", api_node)
     graph.add_node("reasoning", reasoning_node)
     graph.add_node("direct", direct_node)
+    graph.add_node("support", support_node)
+    graph.add_node("quote", quote_node)
+    graph.add_node("analytics_agent", analytics_agent_node)
 
     # Set entry point
     graph.set_entry_point("router")
@@ -369,6 +551,9 @@ def build_graph():
             "api": "api",
             "reasoning": "reasoning",
             "direct": "direct",
+            "support": "support",
+            "quote": "quote",
+            "analytics_agent": "analytics_agent",
         },
     )
 
@@ -377,6 +562,9 @@ def build_graph():
     graph.add_edge("api", END)
     graph.add_edge("reasoning", END)
     graph.add_edge("direct", END)
+    graph.add_edge("support", END)
+    graph.add_edge("quote", END)
+    graph.add_edge("analytics_agent", END)
 
     return graph.compile()
 

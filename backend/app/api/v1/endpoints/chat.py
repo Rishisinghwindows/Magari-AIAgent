@@ -183,6 +183,23 @@ async def send_message(
 
     await db.commit()
 
+    # Lead capture hook (best-effort, non-blocking)
+    try:
+        import asyncio
+        from app.api.v1.endpoints.leads import maybe_capture_lead
+        from app.db.session import AsyncSessionLocal
+        async def _capture():
+            async with AsyncSessionLocal() as lead_db:
+                await maybe_capture_lead(
+                    message=request.message,
+                    response=agent_state.get("response", ""),
+                    conversation_id=str(conversation.id),
+                    db=lead_db,
+                )
+        asyncio.create_task(_capture())
+    except Exception:
+        pass  # Lead capture is best-effort
+
     return ChatResponse(
         content=agent_state.get("response", ""),
         conversation_id=conversation.id,
@@ -192,6 +209,7 @@ async def send_message(
         confidence=agent_state.get("confidence"),
         processing_time_ms=agent_state.get("processing_time_ms"),
         model_used=agent_state.get("model_used", "llama3.1:8b"),
+        follow_up_questions=agent_state.get("follow_up_questions", []),
     )
 
 

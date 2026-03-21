@@ -98,4 +98,88 @@ export const analyticsApi = {
     api.get('/analytics/quality', { params: { days } }),
 };
 
+// Support API
+export const supportApi = {
+  listTickets: (params?: any) =>
+    api.get('/support/tickets', { params }),
+  getTicket: (id: string) =>
+    api.get(`/support/tickets/${id}`),
+  createTicket: (data: any) =>
+    api.post('/support/tickets', data),
+  updateTicket: (id: string, data: any) =>
+    api.put(`/support/tickets/${id}`, data),
+  addReply: (id: string, data: { content: string; is_internal_note?: boolean }) =>
+    api.post(`/support/tickets/${id}/replies`, data),
+  escalate: (id: string, reason: string) =>
+    api.post(`/support/tickets/${id}/escalate`, null, { params: { reason } }),
+  aiSuggest: (id: string) =>
+    api.post(`/support/tickets/${id}/ai-suggest`),
+  getStats: () =>
+    api.get('/support/stats'),
+};
+
+// Quotes API
+export const quotesApi = {
+  list: (params?: any) =>
+    api.get('/quotes', { params }),
+  get: (id: string) =>
+    api.get(`/quotes/${id}`),
+  create: (data: any) =>
+    api.post('/quotes', data),
+  update: (id: string, data: any) =>
+    api.put(`/quotes/${id}`, data),
+  delete: (id: string) =>
+    api.delete(`/quotes/${id}`),
+  addLineItem: (quoteId: string, data: any) =>
+    api.post(`/quotes/${quoteId}/line-items`, data),
+  updateLineItem: (quoteId: string, itemId: string, data: any) =>
+    api.put(`/quotes/${quoteId}/line-items/${itemId}`, data),
+  removeLineItem: (quoteId: string, itemId: string) =>
+    api.delete(`/quotes/${quoteId}/line-items/${itemId}`),
+  send: (id: string) =>
+    api.post(`/quotes/${id}/send`),
+  duplicate: (id: string) =>
+    api.post(`/quotes/${id}/duplicate`),
+  aiBuild: (data: { description: string; customer_name?: string; budget_hint?: string }) =>
+    api.post('/quotes/ai-build', data),
+};
+
+// Leads API
+export const leadsApi = {
+  list: (params?: any) =>
+    api.get('/leads', { params }),
+  get: (id: string) =>
+    api.get(`/leads/${id}`),
+  create: (data: any) =>
+    api.post('/leads', data),
+  update: (id: string, data: any) =>
+    api.put(`/leads/${id}`, data),
+  addInteraction: (id: string, data: any) =>
+    api.post(`/leads/${id}/interactions`, data),
+  score: (id: string) =>
+    api.post(`/leads/${id}/score`),
+  assign: (id: string, assignedToId: string) =>
+    api.post(`/leads/${id}/assign`, null, { params: { assigned_to_id: assignedToId } }),
+  convert: (id: string) =>
+    api.post(`/leads/${id}/convert`),
+  getPipeline: () =>
+    api.get('/leads/pipeline'),
+  getStats: () =>
+    api.get('/leads/stats'),
+};
+
+// Analytics Agent API
+export const analyticsAgentApi = {
+  query: (query: string) =>
+    api.post('/analytics-agent/query', { query }),
+  save: (data: { title: string; description?: string; natural_language_query: string; query_type?: string }) =>
+    api.post('/analytics-agent/saved-queries', data),
+  listSaved: () =>
+    api.get('/analytics-agent/saved-queries'),
+  deleteSaved: (id: string) =>
+    api.delete(`/analytics-agent/saved-queries/${id}`),
+  runSaved: (id: string) =>
+    api.post(`/analytics-agent/saved-queries/${id}/run`),
+};
+
 export default api;

@@ -32,9 +32,13 @@ class LLMService:
             "- 'What is X', 'Tell me about X', 'Do you have X' are ALWAYS product_inquiry or knowledge_query.\n"
             "- Only classify as 'greeting' for pure greetings like 'hi', 'hello', 'good morning' with no other question.\n"
             "- When in doubt, default to 'knowledge_query'.\n\n"
-            'Return format: {"intent": "<one of: knowledge_query, product_inquiry, order_status, design_consultation, sop_lookup, training_query, greeting, small_talk, out_of_scope>", '
+            'Return format: {"intent": "<one of: knowledge_query, product_inquiry, order_status, design_consultation, sop_lookup, training_query, support_query, quote_request, analytics_query, greeting, small_talk, out_of_scope>", '
             '"target_brain": "<one of: product, materials, ergonomics, design, sops, training, null>", '
-            '"confidence": <0.0-1.0>}'
+            '"confidence": <0.0-1.0>}\n\n'
+            "Additional intents:\n"
+            "- 'support_query': warranty claims, installation issues, repair requests, complaints, care guidance\n"
+            "- 'quote_request': pricing requests, BOQ, quote generation, cost estimates, bulk orders\n"
+            "- 'analytics_query': data questions like 'how many tickets', 'show me lead stats', 'average response time'"
         )
 
         messages = [{"role": "system", "content": system_prompt}]
@@ -130,6 +134,41 @@ class LLMService:
             max_tokens=200,
         )
         return result.get("response", "")
+
+    async def generate_follow_ups(self, query: str, answer: str, product_names: List[str]) -> List[str]:
+        """Generate 3 contextual follow-up questions based on the conversation."""
+        products_str = ", ".join(product_names[:5]) if product_names else "the products mentioned"
+        prompt = (
+            f"Based on this furniture Q&A, suggest exactly 3 short follow-up questions the user might ask next.\n\n"
+            f"User asked: {query}\n"
+            f"Answer mentioned: {products_str}\n"
+            f"Answer summary: {answer[:300]}\n\n"
+            f"Rules:\n"
+            f"- Questions must be specific to the products/topics discussed\n"
+            f"- Keep each question under 10 words\n"
+            f"- Include at least one about price/options and one about similar products\n"
+            f"- Return ONLY a JSON array of 3 strings, nothing else\n"
+            f"Example: [\"What fabrics are available for Gola?\", \"Show me similar armchairs\", \"Is Gola available in leather?\"]"
+        )
+
+        try:
+            result = await self.client.generate(
+                prompt=prompt,
+                temperature=0.5,
+                max_tokens=200,
+            )
+            content = result.get("response", "[]")
+            # Extract JSON array from response
+            import re
+            match = re.search(r'\[.*?\]', content, re.DOTALL)
+            if match:
+                parsed = json.loads(match.group())
+                if isinstance(parsed, list):
+                    return [str(q).strip() for q in parsed[:3] if q]
+            return []
+        except Exception as e:
+            logger.warning("follow_up_generation_failed", error=str(e))
+            return []
 
     async def embed_text(self, text: str) -> List[float]:
         """Generate embedding for a single text."""
